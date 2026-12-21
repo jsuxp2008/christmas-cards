@@ -1841,6 +1841,66 @@
     display: none;
   }
 
+
+  /* Home-page compact redemption code gate (Buyer A only) */
+  .home-code-gate {
+    max-width: 390px;
+    width: calc(100% - 24px);
+    margin: 0 auto 18px;
+    padding: 14px 16px 12px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(16, 20, 46, 0.78), rgba(44, 14, 24, 0.68));
+    border: 1px solid rgba(255, 224, 138, 0.52);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 244, 204, 0.16);
+    text-align: center;
+  }
+  .home-code-gate .home-gate-title {
+    font-family: var(--serif);
+    font-size: 14.5px;
+    color: var(--gold-pale);
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+  .home-code-gate .code-gate-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .home-code-gate .code-input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    font-size: 14px;
+    letter-spacing: 1.5px;
+  }
+  .home-code-gate .code-status {
+    min-height: 16px;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .home-code-gate .home-gate-note {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: rgba(242, 232, 214, 0.68);
+    line-height: 1.45;
+  }
+  .home-verified-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(24, 62, 46, 0.72);
+    border: 1px solid rgba(134, 239, 172, 0.5);
+    color: #bbf7d0;
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+    width: fit-content;
+  }
+  .home-verified-pill.show { display: inline-flex; }
 </style>
 </head>
 <body>
@@ -1908,6 +1968,16 @@
     <div class="opening-en">MERRY CHRISTMAS</div>
     <h1 class="opening-title">圣诞奇境 · 东方祝福</h1>
     <p class="opening-sub">愿所有美好，如约而至。</p>
+    <div class="home-code-gate" id="homeCodeGateBox">
+      <div class="home-gate-title">✦ 输入专属兑换码 · 解锁制作与发送 ✦</div>
+      <div class="code-gate-row">
+        <input class="code-input" id="homeRedeemCodeInput" type="text" maxlength="20" placeholder="XMAS-XXXXXX" autocomplete="off" />
+        <button class="gold-cta" id="btnHomeVerifyCode" type="button" style="padding:9px 16px;font-size:13.5px;letter-spacing:1px;white-space:nowrap;">激活</button>
+      </div>
+      <div class="code-status" id="homeRedeemStatus"></div>
+      <div class="home-gate-note">一码绑一机：首次激活后本设备可无限次制作发给好友</div>
+    </div>
+    <div class="home-verified-pill" id="homeVerifiedPill"></div>
     <button class="gold-cta" id="btnEnterWonderland" type="button">
       <span>✦</span>
       <span>开启圣诞惊喜</span>
@@ -3865,6 +3935,8 @@
     const badge = $('#hopBadge');
     const panel = $('#studioPanel');
     const gateBox = $('#codeGateBox');
+    const homeGate = $('#homeCodeGateBox');
+    const homePill = $('#homeVerifiedPill');
     const lockedBox = $('#forwardLockedBox');
     const copyBtn = $('#btnCopyLink');
     const isB = state.isRecipientView || state.shareDepth >= 1;
@@ -3874,6 +3946,8 @@
       badge.classList.add('locked');
       if (panel) { panel.classList.add('is-locked'); panel.classList.remove('needs-code'); }
       if (gateBox) gateBox.style.display = 'none';
+      if (homeGate) homeGate.style.display = 'none';
+      if (homePill) homePill.classList.remove('show');
       if (lockedBox) lockedBox.classList.add('show');
       if (copyBtn) copyBtn.style.display = 'none';
       return;
@@ -3885,20 +3959,29 @@
       badge.classList.remove('locked');
       if (panel) { panel.classList.remove('needs-code'); panel.classList.remove('is-locked'); }
       if (gateBox) gateBox.style.display = 'none';
+      if (homeGate) homeGate.style.display = 'none';
+      if (homePill) {
+        homePill.textContent = `✓ 本机已激活：${state.activeCode}`;
+        homePill.classList.add('show');
+      }
       if (copyBtn) { copyBtn.style.display = ''; copyBtn.classList.remove('btn-disabled'); }
     } else {
       badge.textContent = '发送方激活 · 一码绑一机（A → B）';
       badge.classList.remove('locked');
       if (panel) { panel.classList.add('needs-code'); panel.classList.remove('is-locked'); }
       if (gateBox) gateBox.style.display = '';
+      if (homeGate) homeGate.style.display = '';
+      if (homePill) homePill.classList.remove('show');
       if (copyBtn) { copyBtn.style.display = 'none'; }
     }
   }
 
-  async function verifyRedeemCode() {
-    const input = $('#redeemCodeInput');
-    const status = $('#redeemStatus');
-    const code = (input.value || '').trim().toUpperCase();
+  async function verifyRedeemCode(fromHome) {
+    const input = fromHome ? $('#homeRedeemCodeInput') : $('#redeemCodeInput');
+    const status = fromHome ? $('#homeRedeemStatus') : $('#redeemStatus');
+    const code = ((input && input.value) || '').trim().toUpperCase();
+    const otherInp = fromHome ? $('#redeemCodeInput') : $('#homeRedeemCodeInput');
+    if (otherInp) otherInp.value = code;
     if (!code) {
       status.className = 'code-status';
       status.textContent = '请先输入兑换码';
@@ -3955,9 +4038,13 @@
   }
 
   const verifyBtn = $('#btnVerifyCode');
-  if (verifyBtn) verifyBtn.addEventListener('click', verifyRedeemCode);
+  if (verifyBtn) verifyBtn.addEventListener('click', () => verifyRedeemCode(false));
   const codeInp = $('#redeemCodeInput');
-  if (codeInp) codeInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyRedeemCode(); });
+  if (codeInp) codeInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyRedeemCode(false); });
+  const homeVerifyBtn = $('#btnHomeVerifyCode');
+  if (homeVerifyBtn) homeVerifyBtn.addEventListener('click', () => verifyRedeemCode(true));
+  const homeCodeInp = $('#homeRedeemCodeInput');
+  if (homeCodeInp) homeCodeInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyRedeemCode(true); });
 
   const _savedCode = getSavedBoundCode();
   if (_savedCode && !state.isRecipientView && state.shareDepth < 1) {
