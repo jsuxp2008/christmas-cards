@@ -1,0 +1,8 @@
+name = "xmas-wonderland"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "public"
+
+[[kv_namespaces]]
+binding = "XMAS_KV"
+# 把下面这行双引号里的文字，换成你 Cloudflare 后台 jsuxp2008-KV 详情页里的 Namespace ID
+id = "900a0299439442b1ac46b3b4162ad4b6"
